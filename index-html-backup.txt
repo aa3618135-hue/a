@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <title>Yay! Music Lyrics | Control GUI</title>
+  <style>
+    :root{--bg:#141414;--panel:#222;--panel2:#1e1e1e;--line:#343434;--fg:#f4f4f4;--muted:#a5a5a5;--accent:#25a9e8;--accent2:#1379af;--good:#49ce77;--bad:#e65285}
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent}
+    .app{max-width:610px;margin:auto;padding:14px 12px calc(118px + env(safe-area-inset-bottom))}
+    .tab-page:not(.is-active){display:none}
+    h1,h2{margin:0}
+    .eyebrow{font-size:11px;letter-spacing:.18em;font-weight:800;color:var(--accent)}
+    .subtitle{font-size:12px;color:var(--muted);margin:4px 0 0}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+    .panel h2{font-size:15px;margin-bottom:12px}
+    .hint{font-size:12px;line-height:1.6;color:var(--muted);margin:8px 0 0}
+    .field{background:#171717;color:var(--fg);border:1px solid #505050;border-radius:10px;padding:12px;width:100%;font:inherit}
+    textarea{width:100%;height:130px;resize:vertical;border-radius:12px;background:#151515;color:var(--fg);border:1px solid #505050;padding:12px;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+    textarea:focus,.field:focus{border-color:var(--accent)}
+    .file-input{display:block;width:100%;font-size:13px;color:var(--muted);border:1px dashed #555;background:#151515;padding:14px;border-radius:12px}
+    .file-input::file-selector-button{background:#333;border:0;color:#fff;font-weight:700;border-radius:9px;padding:9px 12px;margin-right:12px}
+    .buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .primary{background:var(--accent);color:#04151e;border:0;border-radius:11px;min-height:42px;padding:10px 16px;font:inherit;font-weight:750;cursor:pointer}
+    .secondary{background:#363636;color:#eee;border:1px solid #555;border-radius:11px;min-height:42px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+    .secondary.small{min-height:34px;padding:6px 12px;font-size:13px}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .panel-head h2{margin:0}
+    .mini-badge{font-size:11px;font-weight:700;color:#9fd8ff;background:#123247;border:1px solid #1d5677;border-radius:99px;padding:3px 9px;white-space:nowrap}
+    .form-grid{display:grid;grid-template-columns:1fr;gap:2px 10px;margin-top:4px}
+    .account-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:330px;overflow:auto}
+    .account-card{display:flex;align-items:center;gap:10px;background:#232323;border:1px solid #383838;border-radius:12px;padding:9px 10px}
+    .account-card .avatar{flex:0 0 auto}
+    .account-card .account-meta{flex:1;min-width:0}
+    .account-card .account-name{font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .account-card .account-sub{font-size:12px;color:#9aa4ae;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .account-card .account-actions{display:flex;gap:6px;flex:0 0 auto}
+    .account-card .chip{background:#363636;border:1px solid #555;color:#eee;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+    .account-card .chip.primary{background:var(--accent);border:0;color:#04151e}
+    .account-card .chip.danger{color:#ff9a9a;border-color:#5a3030}
+    .account-card .chip:disabled{opacity:.5;cursor:default}
+    .surprise-progress{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#9aa4ae}
+    .surprise-progress .bar{flex:1;height:6px;border-radius:99px;background:#333;overflow:hidden}
+    .surprise-progress .bar > i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .pill{display:inline-block;font-size:11px;border-radius:100px;border:1px solid #42455d;padding:3px 8px;color:#afd9ef;white-space:nowrap}
+
+    /* 通話画面 */
+    .call-header{display:flex;align-items:center;gap:10px;padding:6px 2px 14px}
+    .call-avatar{width:34px;height:34px;border-radius:50%;background:#2b2b2b;display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+    .call-title{font-weight:800;font-size:16px}
+    .call-time{font-size:12px;color:var(--muted)}
+    .header-actions{margin-left:auto;display:flex;gap:8px;color:#ccc;font-size:16px}
+    .header-actions span{width:32px;height:32px;border-radius:50%;background:#242424;display:grid;place-items:center;font-size:14px}
+    .slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:6px 0 12px}
+    .slot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+    .slot-avatar{position:relative;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;box-shadow:0 0 0 2px #ffffff12}
+    .slot-avatar.empty{border:2px dashed #4a4a4a;background:none;color:#555;font-size:22px;font-weight:400}
+    .slot-avatar.speaking{box-shadow:0 0 0 3px var(--good)}
+    .slot-crown{position:absolute;right:-2px;top:-6px;font-size:15px;transform:rotate(14deg)}
+    .slot-mod{position:absolute;right:-2px;top:-6px;font-size:11px;background:#3679b8;color:#fff;border-radius:8px;padding:1px 4px;font-weight:800}
+    .slot-mic{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#282828;display:grid;place-items:center;font-size:11px;color:var(--good)}
+    .slot-mic.off{color:#ce3a45}
+    .slot-name{font-size:12px;color:#d6d6d6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+    .call-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);margin:4px 0 12px;border-radius:8px;overflow:hidden}
+    .call-action{padding:12px 3px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:750;background:transparent;border:0;color:var(--fg);position:relative;cursor:pointer}
+    .call-action:not(:last-child)::after{content:"";position:absolute;right:0;top:10px;bottom:10px;width:1px;background:#3a3a3a}
+    .call-action .call-icon{font-size:19px;line-height:1}
+    .call-action.green{color:#41b874}.call-action.red{color:#c84b57}.call-action.off{color:#888}
+    .yourself{width:100%;background:#242424;color:#c7c7c7;border:0;border-radius:8px;margin:4px 0 12px;padding:12px 14px;font:inherit;font-weight:600;text-align:left;cursor:pointer}
+    .yourself.on{color:#56c680}
+
+    /* 機能パネル */
+    .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .feature-tile{background:#202020;border:1px solid #232323;border-radius:4px;padding:0;text-align:left;color:#dbdbdb;font:inherit;overflow:hidden;cursor:pointer}
+    .feature-title{display:flex;justify-content:space-between;gap:6px;align-items:flex-start;padding:10px;font-size:14px;line-height:1.3}
+    .feature-scope{color:#adadad;font-size:11px;flex:0 0 auto;padding-top:2px}
+    .feature-lower{border-top:1px solid #363636;display:flex;justify-content:space-between;align-items:center;padding:10px;color:#878787;font-size:13px}
+    .off-dot{height:11px;width:11px;border-radius:100%;background:#484848}
+    .off-dot.on{background:var(--good)}
+    .home-disclaimer{color:#7b7b7b;font-size:11px;line-height:1.6;margin:14px 2px 4px}
+
+    /* 下部ナビ */
+    .bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));width:min(calc(100% - 26px),555px);height:74px;padding:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:40px;background:#1f1f1f;border:2px solid #343434;box-shadow:0 3px 16px #0008;z-index:40}
+    .nav-item{background:none;border:0;color:#eee;display:flex;gap:2px;flex-direction:column;align-items:center;justify-content:center;border-radius:36px;font:inherit;font-weight:650;font-size:12px;padding:4px 2px;cursor:pointer}
+    .nav-item.active{background:#313131;color:#26a6e7}
+    .nav-item svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+    /* Musicタブ */
+    .search-row{display:flex;gap:8px}
+    .search-row .field{flex:1;min-width:0}
+    .results{display:flex;flex-direction:column;gap:2px;margin-top:10px;max-height:330px;overflow:auto}
+    .track-row{display:flex;align-items:center;gap:10x;padding:8px 4px;border-bottom:1px solid #333}
+    .track-art{width:42px;height:42px;border-radius:8px;background:#333;object-fit:cover;flex:0 0 auto}
+    .track-info{min-width:0;flex:1}
+    .track-title{font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .track-artist{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .track-progress{font-size:11px;color:var(--accent)}
+    .track-btn{background:#2c2c2c;border:1px solid #444;border-radius:8px;color:#eee;width:32px;height:32px;display:grid;place-items:center;font-size:13px;cursor:pointer;flex:0 0 auto}
+    .now{min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:16px 10px;border-radius:14px;background:linear-gradient(145deg,#29343c,#191b1d)}
+    .now-title{font-size:12px;color:#9bcfea;font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .current{font-size:clamp(18px,5vw,24px);line-height:1.5;font-weight:800;overflow-wrap:anywhere;white-space:pre-wrap;min-height:36px}
+    .next{font-size:12px;color:#b5b9d0;min-height:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+    .time-row{display:flex;justify-content:space-between;color:var(--muted);font:12px ui-monospace,monospace;margin-top:12px}
+    input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+    .vol-row{display:flex;align-items:center;gap:10px;margin-top:10px;color:var(--muted);font-size:13px}
+    .vol-row input{max-width:160px}
+    .status{font-size:12px;margin-top:10px;color:var(--good);min-height:20px}
+    .info-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #383838;font-size:13px;color:var(--muted)}
+    .info-line strong{color:#ddd;font-weight:650;text-align:right}
+    .info-line:last-child{border-bottom:0}
+    .debug-log{background:#151515;border:1px solid #363636;border-radius:8px;min-height:120px;max-height:230px;overflow:auto;padding:10px;color:#acb8ba;font:12px/1.7 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #383838;font-size:14px}
+    .toggle-row:last-child{border-bottom:0}
+    .toggle-row input{width:20px;height:20px;accent-color:var(--accent)}
+
+    /* Debug 参加者一覧 */
+    .participants-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .participant-row{min-height:64px;padding:8px 4px;border-bottom:1px solid #393939;display:grid;grid-template-columns:40px minmax(0,1fr) 34px 30px;gap:8px;align-items:center;border-radius:8px}
+    .participant-row.highlight{background:#2b3a46}
+    .participant-row:last-child{border-bottom:none}
+    .avatar{height:36px;width:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;font-weight:850;background:linear-gradient(140deg,#f19aac,#8f6c9f)}
+    .participant-info{min-width:0}
+    .participant-name{font-weight:700;font-size:14px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#dedede}
+    .participant-id{font-size:11px;line-height:1.4;color:#aaa;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;letter-spacing:.2px}
+    .role{font-weight:800;margin-left:6px}
+    .role.host{color:var(--bad)}.role.moderator{color:#3679b8}
+    .icon-button{border-radius:50%;width:32px;height:32px;padding:7px;display:grid;place-items:center;color:#bbb;background:#292929;border:0;cursor:pointer}
+    .icon-button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+    .mic-indicator{width:28px;height:28px;border-radius:50%;background:#282828;display:grid;place-items:center;color:#42cc76}
+    .mic-indicator.muted{color:#ce3a45}
+    .mic-indicator svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+    /* バナー・トースト */
+    .banner{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;width:min(calc(100% - 24px),560px);display:flex;gap:10px;align-items:center;background:#2a3340;border:1px solid #43566b;border-radius:14px;padding:11px 14px;box-shadow:0 8px 25px #0009;font-size:13px;animation:banner-in .35s ease}
+    .banner .banner-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#9d76f3,#4b53bf);display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+    .banner-title{font-weight:800;font-size:12px}
+    .banner-message{color:#c9d2dd;font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    @keyframes banner-in{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+    .toast{position:fixed;z-index:50;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 30px),500px);background:#2c363c;border:1px solid #4b707f;border-radius:12px;padding:11px 14px;color:#fff;font-size:13px;box-shadow:0 8px 25px #0008;text-align:center}
+    .now-bar{display:flex;align-items:center;gap:8px;background:#1d2429;border:1px solid #39424a;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:12px}
+    .now-bar .now-bar-text{flex:1;min-width:0}
+    .now-bar .now-bar-title{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .now-bar .now-bar-line{color:#9fb4bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .now-bar button{background:none;border:0;color:#999;font-size:14px;cursor:pointer}
+    .inside-header{padding:8px 4px 14px}
+    .inside-header h1{font-size:24px;margin-top:2px}
+    .inside-header p{font-size:12px;color:#888;margin:6px 0 0}
+    .demo-badge{font-size:9px;border:1px solid #394852;border-radius:30px;padding:3px 6px;color:#85b5c9;font-weight:700;letter-spacing:.3px;margin-left:auto}
+    .home-title{display:flex;align-items:center;gap:5px;font-size:14px;font-weight:850}
+    .blue-shine{color:#269ed7}
+    .version{color:#ddd;font-weight:600}
+    .connect-indicators{margin:10px 0 0;font-size:13px;line-height:1.4;color:#c1c1c1;font-weight:650}
+    .connect-indicators strong{color:#1769a9}
+    .connect-indicators .is-off{color:#858585}
+    .bullet{color:#bfbfbf}
+  </style>
+
+</head>
+<body>
+<main class="app">
+
+  <!-- ============ Home（通話画面） ============ -->
+  <div id="tab-home" class="tab-page is-active" role="tabpanel" aria-labelledby="nav-home">
+    <div class="home-title"><span class="blue-shine">Zeroday</span> <span class="version">#1000</span><span class="demo-badge" id="conn-badge">未接続</span></div>
+    <div class="connect-indicators">
+      <div><span class="bullet">•</span> <strong>API</strong> <span id="rtc-text">未接続</span></div>
+      <div><span class="bullet">•</span> <strong>RTM</strong> <span id="rtm-text">未接続</span></div>
+    </div>
+
+    <div class="call-header" style="margin-top:10px">
+      <span class="call-avatar">🌙</span>
+      <div>
+        <div class="call-title">誰でも参加可</div>
+        <div class="call-time" id="call-time">00:00 通話中</div>
+      </div>
+      <div class="header-actions"><span title="参加者">👥</span><span title="設定">⚙︎</span><span title="詳細">⌄</span></div>
+    </div>
+
+    <div class="slot-grid" id="slot-grid" aria-label="参加者枠"></div>
+
+    <button type="button" id="action-yourself" class="yourself" aria-pressed="false">YourSelf: Off</button>
+
+    <div class="call-actions" aria-label="ローカル操作">
+      <button type="button" id="action-speaker" class="call-action green" aria-pressed="true"><span class="call-icon">◖))</span><span>Speaker</span></button>
+      <button type="button" id="action-microphone" class="call-action green" aria-pressed="false"><span class="call-icon">🎙</span><span>Microphone</span></button>
+      <button type="button" id="action-clear" class="call-action red"><span class="call-icon">♫</span><span>Clear</span></button>
+      <button type="button" id="action-leave" class="call-action red"><span class="call-icon">⏻</span><span>Leave</span></button>
+    </div>
+
+    <section class="panel" aria-label="Agora通話">
+      <h2>Agora 音声・映像通話</h2>
+      <div class="search-row">
+        <input id="agora-appid" class="field" type="text" placeholder="Agora App ID（agora.io で取得）" autocomplete="off">
+      </div>
+      <div class="buttons">
+        <button id="agora-join" class="primary" type="button">通話へ参加</button>
+        <button id="agora-video" class="secondary" type="button">ビデオ OFF</button>
+        <button id="agora-leave" class="secondary" type="button">退出</button>
+      </div>
+      <p class="hint" id="agora-status">未接続（Debugタブで通話IDを入れるとチャンネル・トークンを取得して参加します）</p>
+    </section>
+
+    <div class="now-bar" id="home-now-bar" hidden>
+      <span>♫</span>
+      <div class="now-bar-text">
+        <div class="now-bar-title" id="home-now-title"></div>
+        <div class="now-bar-line" id="home-now-line"></div>
+      </div>
+      <button type="button" id="home-now-close" aria-label="停止">✕</button>
+    </div>
+
+    <div class="feature-grid" aria-label="機能パネル">
+      <button type="button" class="feature-tile" data-feature="tiktok"><span class="feature-title"><span>TikTok @zepponagoya</span><span class="feature-scope">All</span></span><span class="feature-lower"><span>表示のみ</span><span class="off-dot"></span></span></button>
+      <button type="button" class="feature-tile" data-feature="spammer"><span class="feature-title"><span>Spammer</span><span class="feature-scope">All</span></span><span class="feature-lower"><span>未実装</span><span class="off-dot"></span></span></button>
+      <button type="button" class="feature-tile" data-feature="error"><span class="feature-title"><span>Error -380</span><span class="feature-scope">All</span></span><span class="feature-lower"><span>未実装</span><span class="off-dot"></span></span></button>
+      <button type="button" class="feature-tile" data-feature="unmute"><span class="feature-title"><span>UnMute Request</span><span class="feature-scope">Host</span></span><span class="feature-lower"><span>文面コピー</span><span class="off-dot"></span></span></button>
+      <button type="button" class="feature-tile" data-feature="kick"><span class="feature-title"><span>Host Kick</span><span class="feature-scope">Host or All</span></span><span class="feature-lower"><span>行いません</span><span class="off-dot"></span></span></button>
+      <button type="button" class="feature-tile" data-feature="test"><span class="feature-title"><span>Test</span><span class="feature-scope">Host or All</span></span><span class="feature-lower"><span id="test-label">Disabled</span><span class="off-dot" id="test-dot"></span></span></button>
+    </div>
+    <p class="home-disclaimer" id="home-disclaimer">デモ表示です。AccountタブでYay!にログインすると、タイムライン・チャット・通話の参加者情報がサーバーから取得されます（この画面はiOSアプリ内のWebViewで動きます）。</p>
+  </div>
+
+  <!-- ============ Music ============ -->
+  <div id="tab-music" class="tab-page" role="tabpanel" aria-labelledby="nav-music" hidden>
+    <header class="inside-header">
+      <div class="eyebrow">MUSIC</div>
+      <h1>Music</h1>
+      <p>オンライン検索・端末ファイル・歌詞同期</p>
+    </header>
+
+    <section class="panel">
+      <h2>オンライン検索</h2>
+      <div class="search-row">
+        <input id="search-input" class="field" type="search" placeholder="曲名・アーティスト（例: fight back）" autocomplete="off">
+        <button id="search-button" class="primary" type="button">検索</button>
+      </div>
+      <div id="search-results" class="results"></div>
+      <p class="hint">iTunesの検索結果（約30秒の試聴音源）を再生します。歌詞はオンライン取得できる場合のみ表示されます。ダウンロードは音源サーバーの制限で失敗することがあり、その場合はストリーミング再生になります。</p>
+    </section>
+
+    <section class="panel">
+      <h2>端末の音楽ファイル</h2>
+      <input class="file-input" type="file" id="music" accept="audio/*">
+      <p class="hint" id="filename">未選択</p>
+    </section>
+
+    <section class="panel">
+      <h2>歌詞（LRC対応）</h2>
+      <textarea id="lyrics" spellcheck="false" placeholder="[00:00.00]夜の街に音が響く&#10;[00:05.00]光を追いかけて進む&#10;[00:10.00]朝が来るまで歌おう"></textarea>
+      <p class="hint">時刻付き（LRC）なら再生位置に同期します。時刻なしの場合は曲の長さに合わせて均等に切り替わります。</p>
+      <div class="buttons"><button id="loadLyrics" class="secondary" type="button">歌詞を読み込む</button></div>
+    </section>
+
+    <section class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+        <h2 style="margin:0">再生・歌詞表示</h2><span class="pill" id="mode">歌詞未設定</span>
+      </div>
+      <div class="now" aria-live="polite">
+        <div class="now-title" id="now-title">NOW PLAYING</div>
+        <div class="current" id="current">ここに歌詞が表示されます</div>
+        <div class="next" id="next">音楽と歌詞を読み込んでください</div>
+      </div>
+      <div class="time-row"><span id="time">0:00</span><span id="duration">0:00</span></div>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="曲の再生位置">
+      <div class="buttons">
+        <button class="primary" id="toggle" type="button" disabled>▶ 再生</button>
+        <button class="secondary" id="copy" type="button" disabled>今の歌詞をコピー</button>
+      </div>
+      <div class="vol-row"><span>音量</span><input type="range" id="volume" min="0" max="100" value="65"><span id="volVal">65%</span></div>
+      <div role="status" aria-live="polite" class="status" id="status">ファイルまたは検索結果を選んでください。</div>
+    </section>
+  </div>
+
+  <!-- ============ Account ============ -->
+  <div id="tab-account" class="tab-page" role="tabpanel" aria-labelledby="nav-account" hidden>
+    <header class="inside-header"><div class="eyebrow">ACCOUNT</div><h1>Account</h1><p>Yay!アカウント接続</p></header>
+
+    <div class="panel" id="login-panel">
+      <h2>Yay!にログイン</h2>
+      <label for="login-email" class="hint">メールアドレス</label>
+      <input id="login-email" class="field" type="email" autocomplete="username" placeholder="you@example.com" style="margin:6px 0 10px">
+      <label for="login-password" class="hint">パスワード</label>
+      <input id="login-password" class="field" type="password" autocomplete="current-password" placeholder="パスワード" style="margin:6px 0 10px">
+      <label for="login-2fa" class="hint">2段階認証コード（必要な場合のみ）</label>
+      <input id="login-2fa" class="field" type="text" inputmode="numeric" maxlength="8" placeholder="123456" style="margin:6px 0 10px">
+      <div class="buttons">
+        <button id="do-login" class="primary" type="button">ログイン</button>
+        <button id="do-logout" class="secondary" type="button" hidden>ログアウト</button>
+      </div>
+      <p class="hint" id="login-status">ログイン情報は端末のKeychainに保存され、Yay!のAPIサーバー（api.yay.space）への通信にのみ使います。</p>
+    </div>
+
+    <div class="panel">
+      <h2>現在の状態</h2>
+      <div class="info-line"><span>アカウント</span><strong id="account-current">未ログイン</strong></div>
+      <div class="info-line"><span>ユーザーID</span><strong id="account-userid">-</strong></div>
+      <div class="info-line"><span>サーバー接続</span><strong id="account-server">未接続</strong></div>
+      <div class="info-line"><span>プロフィール</span><strong id="account-profile">-</strong></div>
+      <div class="info-line"><span>音楽</span><strong>端末内で再生</strong></div>
+      <div class="info-line"><span>歌詞の送信</span><strong>手動コピー</strong></div>
+    </div>
+
+    <div class="panel">
+      <h2>自分の表示名</h2>
+      <label for="account-name" class="hint">通話画面の自分の枠に表示する名前（ローカル）</label>
+      <input id="account-name" class="field" type="text" maxlength="32" placeholder="YourSelf" autocomplete="nickname" style="margin-top:6px">
+      <div class="buttons"><button id="save-account" class="secondary" type="button">表示名を保存</button></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>複数アカウント</h2>
+        <span class="mini-badge">端末内に保存</span>
+      </div>
+      <div class="form-grid">
+        <label for="sub-email" class="hint">メールアドレス</label>
+        <input id="sub-email" class="field" type="email" autocomplete="email" placeholder="you+1@example.com">
+        <label for="sub-password" class="hint">パスワード</label>
+        <input id="sub-password" class="field" type="password" autocomplete="off" placeholder="パスワード">
+        <label for="sub-nickname" class="hint">表示名（通話での名前）</label>
+        <input id="sub-nickname" class="field" type="text" maxlength="32" placeholder="例：友達A">
+      </div>
+      <div class="buttons">
+        <button id="sub-add" class="primary" type="button">＋ アカウントを追加</button>
+        <button id="sub-refresh" class="secondary" type="button">一覧を更新</button>
+      </div>
+      <div id="sub-list" class="account-list"></div>
+      <p class="hint">🔐 パスワードは端末のKeychainに保存されます。サプライズモード ON のときは、登録アカウントが通話に順番に入室します（iOSアプリ内のみ）。</p>
+    </div>
+  </div>
+
+  <!-- ============ Debug ============ -->
+
+  <div id="tab-debug" class="tab-page" role="tabpanel" aria-labelledby="nav-debug" hidden>
+    <header class="inside-header"><div class="eyebrow">DIAGNOSTICS</div><h1>Debug</h1><p>このGUIのローカル動作確認</p></header>
+
+    <div class="panel">
+      <h2>通話に接続</h2>
+      <label for="call-id-input" class="hint">通話（会議）IDを入力して参加者情報を取得します</label>
+      <div class="search-row" style="margin-top:6px">
+        <input id="call-id-input" class="field" type="number" inputmode="numeric" placeholder="例: 123456">
+        <button id="call-id-fetch" class="primary" type="button">取得</button>
+      </div>
+      <p class="hint">Yay!の通話IDは、通話の共有リンクやURL末尾の数字です。ログインしているアカウントがその通話に参加・閲覧できる場合のみ取得できます。</p>
+
+      <div class="panel-head" style="margin-top:14px">
+        <h2>友達を招待（実際の通話）</h2>
+        <button id="invite-refresh" class="secondary small" type="button">一覧を取得</button>
+      </div>
+      <div id="invite-list" class="account-list"></div>
+      <p class="hint">招待した友達にはYay!の着信通知が届き、承諾すると通話の枠に実際に入ります（ローカルのサプライズとは別です）。</p>
+    </div>
+
+    <div class="panel">
+      <div class="participants-header">
+        <h2>Participant: <span id="participant-count">6</span></h2>
+        <button id="debug-refresh" class="secondary" type="button" style="min-height:32px;padding:6px 10px;font-size:12px">更新</button>
+      </div>
+      <div id="participant-list" aria-label="参加者一覧"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ステータス</h2>
+      <div class="info-line"><span>RTC / RTM</span><strong id="debug-connection">デモ表示のみ</strong></div>
+      <div class="info-line"><span>Microphone</span><strong id="debug-mic">Off</strong></div>
+      <div class="info-line"><span>Speaker</span><strong id="debug-speaker">On</strong></div>
+      <div class="info-line"><span>Music</span><strong id="debug-music">未選択</strong></div>
+      <div class="info-line"><span>Lyrics</span><strong id="debug-lyrics">0行</strong></div>
+      <div class="info-line"><span>YourSelf</span><strong id="debug-yourself">Off</strong></div>
+      <div class="buttons">
+        <button type="button" id="debug-test" class="secondary">ローカルテスト</button>
+        <button type="button" id="debug-reset" class="secondary">デモを復元</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">イベント履歴</h2><span class="pill">ローカルのみ</span></div>
+      <div id="debug-log" class="debug-log" role="log" aria-live="polite"></div>
+      <div class="buttons">
+        <button type="button" id="debug-copy" class="secondary">履歴をコピー</button>
+        <button type="button" id="debug-clear" class="secondary">履歴を消去</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+</main>
+
+<nav class="bottom-nav" aria-label="画面切り替え" role="tablist">
+  <button type="button" class="nav-item active" id="nav-home" role="tab" data-tab="home" aria-controls="tab-home" aria-selected="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v11h14V9M9 20v-7h6v7"/></svg><span>Home</span>
+  </button>
+  <button type="button" class="nav-item" id="nav-music" role="tab" data-tab="music" aria-controls="tab-music" aria-selected="false" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19V5l12-2v14M9 8l12-2"/><circle cx="6" cy="19" r="3"/><circle cx="18" cy="17" r="3"/></svg><span>Music</span>
+  </button>
+  <button type="button" class="nav-item" id="nav-account" role="tab" data-tab="account" aria-controls="tab-account" aria-selected="false" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3"/></svg><span>Account</span>
+  </button>
+  <button type="button" class="nav-item" id="nav-debug" role="tab" data-tab="debug" aria-controls="tab-debug" aria-selected="false" tabindex="-1">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m13 17 3 3 5-6"/></svg><span>Debug</span>
+  </button>
+</nav>
+
+<div class="banner" id="banner" hidden>
+  <span class="banner-icon">♪</span>
+  <div style="min-width:0">
+    <div class="banner-title" id="banner-title"></div>
+    <div class="banner-message" id="banner-message"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const audio = $('audio');
+  const musicInput = $('music');
+  const lyricsText = $('lyrics');
+  const loadBtn = $('loadLyrics');
+  const toggle = $('toggle');
+  const copyBtn = $('copy');
+  const seek = $('seek');
+  const volume = $('volume');
+
+  const icons = {
+    copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3"/></svg>',
+    microphone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9v3a3 3 0 0 0 5 2M15 9V6a3 3 0 0 0-5-2M5 11a7 7 0 0 0 12 5M19 11c0 1-.2 2-.5 2.9M12 18v3M3 3l18 18"/></svg>'
+  };
+
+  // サーバー未接続時のフォールバック表示（ログイン後は実データに置き換わる）
+  const samples = [
+    { name: '・', role: 'Host', uuid: '00000000-0000-4000-8000-000000000001', avatar: 'H', mic: true },
+    { name: 'あんろう', role: 'Moderator', uuid: '00000000-0000-4000-8000-000000000002', avatar: 'あ', mic: true },
+    { name: '6sense', role: '', uuid: '00000000-0000-4000-8000-000000000003', avatar: '6', mic: true },
+    { name: 'マスタードに入浴中の食べかけナゲット', role: '', uuid: '00000000-0000-4000-8000-000000000004', avatar: 'M', mic: true },
+    { name: '謝謝', role: '', uuid: '00000000-0000-4000-8000-000000000005', avatar: '謝', mic: true },
+    { name: '遠影', role: '', uuid: '00000000-0000-4000-8000-000000000006', avatar: '遠', mic: false }
+  ];
+  const gradients = ['linear-gradient(140deg,#f19aac,#8f6c9f)','linear-gradient(140deg,#a7a7b8,#414353)','linear-gradient(140deg,#80a9fd,#6053a4)','linear-gradient(140deg,#c3a259,#746328)','linear-gradient(140deg,#ddd,#767676)','linear-gradient(140deg,#b68f76,#472839)'];
+
+  // Yay!サーバー接続状態（iOSアプリ内のSwiftブリッジ経由）
+  const server = {
+    available: typeof window.yayCall === 'function',
+    loggedIn: false,
+    userId: 0,
+    email: '',
+    nickname: '',
+    profile: null,
+    participants: [],
+    roles: [],
+    channel: '',
+    maxParticipants: 0
+  };
+
+  let roster = samples.map(p => ({ ...p }));
+  let demoConnected = true;
+
+  // 通話ID（Debugで入力）
+  let callId = 0;
+
+  // 音楽
+  let objectURL = null;
+  let lyrics = [];
+  let lyricsUntimed = false;
+  let activeIndex = -1;
+  let seeking = false;
+  let currentTrack = null;
+  let searchResults = [];
+  const blobUrls = {};
+  const downloads = {};
+
+  // ---------- 共通UI ----------
+  function logEvent(message) {
+    const stamp = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    entries.push('[' + stamp + '] ' + message);
+    if (entries.length > 70) entries.shift();
+    const box = $('debug-log');
+    if (box) box.textContent = entries.join('\n') || '履歴はありません';
+  }
+
+  let entries = [];
+
+  // ---------- 歌詞関連 ----------
+  function recomputeUntimed() {
+    if (!lyricsUntimed || !lyrics.length) return;
+    const d = audio.duration;
+    const span = Number.isFinite(d) && d > 1 ? d : lyrics.length * 5;
+    lyrics = lyrics.map((l, i) => ({ at: i * span / lyrics.length, lyric: l.lyric }));
+    activeIndex = -2;
+  }
+
+  function setLyricsFromRaw(raw, label) {
+    const lines = raw.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+      .filter(s => !/^\[[a-z]+:/i.test(s));
+    if (!lines.length) return false;
+    lyrics = lines.map((l, i) => ({ at: i * 5, lyric: l }));
+    lyricsUntimed = true;
+    activeIndex = -2;
+    recomputeUntimed();
+    $('mode').textContent = label + ' / ' + lyrics.length + '行';
+    updateLyrics(); updateStates();
+    return true;
+  }
+
+  function parseLyrics(source) {
+    const re = /^\s*\[\s*(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?\s*\]\s*(.*)/;
+    const timed = [];
+    const untimed = [];
+    for (const line of source.split(/\r?\n/)) {
+      const m = line.match(re);
+      if (m) {
+        const seconds = Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number(m[3]) : 0);
+        timed.push({ at: seconds, lyric: m[4].trim() });
+      } else {
+        untimed.push(line.trim());
+      }
+    }
+    return { items: timed.sort((a, b) => a.at - b.at), mode: 'LRC同期' };
+  }
+
+  function fmt(sec) {
+    if (sec < 0) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  // ---------- 歌詞をチャットルームに送信 ----------
+  async function sendLyricToChat(lyricText) {
+    if (!lyricText || lyricText.trim().length === 0 || !callId || !server.loggedIn) return;
+    try {
+      // LRC時刻タグを除去して本文だけにする
+      const clean = lyricText.replace(/^\[.*?\]\s*/, '').trim();
+      if (clean.length === 0) return;
+      await bridge('sendChatMessage', { chat_room_id: callId, text: clean });
+      logEvent('歌詞をチャットに送信: ' + clean);
+    } catch (e) {
+      logEvent('チャット送信エラー: ' + e.message);
+    }
+  }
+
+  // ---------- 音楽再生関連 ----------
+  async function playTrack(track, url) {
+    currentTrack = track;
+    audio.pause();
+    if (objectURL) { URL.revokeObjectURL(objectURL); objectURL = null; }
+    audio.src = url;
+    audio.load();
+    toggle.disabled = false;
+    $('filename').textContent = '選択中: ' + track.title + ' - ' + track.artist;
+    lyrics = []; lyricsUntimed = true; activeIndex = -2;
+    $('mode').textContent = '歌詞取得中';
+    updateNowTitle();
+    showBanner(track.title, track.artist ? '作曲：' + track.artist : '音楽を再生');
+    logEvent('再生: ' + track.title);
+    try { await audio.play(); } catch {}
+    const raw = await fetchOnlineLyrics(track.artist, track.title);
+    if (currentTrack === track) {
+      if (raw && setLyricsFromRaw(raw, 'オンライン歌詞')) {
+        logEvent('歌詞取得: ' + track.title);
+      } else {
+        $('mode').textContent = '歌詞なし';
+      }
+    }
+  }
+
+  async function showOnlineLyrics(track) {
+    const raw = await fetchOnlineLyrics(track.artist, track.title);
+    if (!raw) { toast('この曲の歌詞は取得できませんでした'); return; }
+    lyricsText.value = raw;
+    toast('歌詞を入力欄に読み込みました。「歌詞を読み込む」で同期できます');
+    logEvent('歌詞を表示: ' + track.title);
+  }
+
+  // ---------- 音楽イベント ----------
+  musicInput.addEventListener('change', () => {
+    audio.pause();
+    currentTrack = null;
+    if (objectURL) { URL.revokeObjectURL(objectURL); objectURL = null; }
+    const file = musicInput.files && musicInput.files[0];
+    if (!file) {
+      audio.removeAttribute('src'); audio.load();
+      toggle.disabled = true; $('filename').textContent = '未選択';
+      $('status').textContent = '音声ファイルを選択してください。';
+      updateTime(); updatePlayLabel(); updateNowTitle(); return;
+    }
+    objectURL = URL.createObjectURL(file);
+    audio.src = objectURL; audio.load();
+    toggle.disabled = false;
+    $('filename').textContent = '選択中: ' + file.name;
+    activeIndex = -1; updateTime(); updatePlayLabel(); updateNowTitle();
+    $('status').textContent = '音楽を読み込みました。歌詞を設定してから再生してください。';
+    logEvent('ファイル読込: ' + file.name);
+  });
+
+  loadBtn.addEventListener('click', () => {
+    const parsed = parseLyrics(lyricsText.value);
+    lyrics = parsed.items;
+    lyricsUntimed = parsed.mode !== 'LRC同期';
+    activeIndex = -2;
+    $('mode').textContent = lyrics.length ? parsed.mode + ' / ' + lyrics.length + '行' : '歌詞未設定';
+    recomputeUntimed();
+    updateLyrics(); updateStates();
+    $('status').textContent = lyrics.length ? '歌詞を読み込みました。' + lyrics.length + '行' : '歌詞を入力してください。';
+  });
+
+  toggle.addEventListener('click', async () => {
+    if (!audio.src) { $('status').textContent = '音楽ファイルを選択してください。'; return; }
+    if (audio.paused) {
+      try { await audio.play(); $('status').textContent = '再生中です。'; }
+      catch { $('status').textContent = '再生できませんでした。別の音声ファイルを選択してください。'; }
+    } else {
+      audio.pause(); $('status').textContent = '一時停止しました。';
+    }
+    updatePlayLabel();
+  });
+
+  audio.addEventListener('timeupdate', updateTime);
+  audio.addEventListener('loadedmetadata', () => { recomputeUntimed(); updateTime(); });
+  audio.addEventListener('play', () => { updatePlayLabel(); updateStates(); });
+  audio.addEventListener('pause', () => { updatePlayLabel(); updateStates(); });
+  audio.addEventListener('ended', () => { updatePlayLabel(); $('status').textContent = '再生が終了しました。'; });
+  audio.addEventListener('error', () => { $('status').textContent = 'この音声を再生できません。'; });
+
+  seek.addEventListener('pointerdown', () => { seeking = true; });
+  seek.addEventListener('input', () => {
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+  });
+
+  volume.addEventListener('input', () => {
+    audio.volume = Number(volume.value) / 100;
+    $('volVal').textContent = volume.value + '%';
+    audio.volume = 0.65;
+  });
+
+  audio.muted = !speakerEnabled;
+  audio.addEventListener('timeupdate', updateTime);
+  audio.addEventListener('loadedmetadata', () => { recomputeUntimed(); updateTime(); });
+  audio.addEventListener('play', () => { updatePlayLabel(); updateStates(); });
+  audio.addEventListener('pause', () => { updatePlayLabel(); updateStates(); });
+  audio.addEventListener('ended', () => { updatePlayLabel(); $('status').textContent = '再生が終了しました。'; });
+  audio.addEventListener('error', () => { $('status').textContent = 'この音声を再生できません。'; });
+
+  seek.addEventListener('pointerdown', () => { seeking = true; });
+  seek.addEventListener('input', () => {
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+  });
+
+  // ---------- Home操作 ----------
+  $('action-speaker').addEventListener('click', async () => {
+    speakerEnabled = !speakerEnabled;
+    audio.muted = !speakerEnabled;
+    if (agora.joined) { try { await bridge('agoraSpeaker', { enabled: speakerEnabled }); } catch (e) {} }
+    updateStates();
+    toast(speakerEnabled ? 'このGUIの音声をONにしました' : 'このGUIの音声をミュートしました');
+    logEvent('スピーカー ' + (speakerEnabled ? 'ON' : 'OFF'));
+  });
+  $('action-microphone').addEventListener('click', toggleMic);
+  $('agora-join').addEventListener('click', agoraJoin);
+  $('agora-leave').addEventListener('click', agoraLeave);
+  $('agora-video').addEventListener('click', agoraToggleVideo);
+  $('action-clear').addEventListener('click', () => {
+    audio.pause();
+    lyrics = []; activeIndex = -2; lyricsUntimed = false;
+    $('current').textContent = 'ここに歌詞が表示されます';
+    $('next').textContent = '音楽と歌詞を読み込んでください';
+    $('mode').textContent = '歌詞未設定';
+    $('home-now-bar').hidden = true;
+    updateLyrics(); updateStates();
+    logEvent('音楽をクリア');
+    toast('音楽と歌詞をクリアしました');
+  });
+  $('action-leave').addEventListener('click', () => {
+    agoraLeave();
+    demoConnected = false;
+    roster = [];
+    stopMic();
+    audio.pause();
+    renderSlots(); renderRoster(); updateStates();
+    logEvent('デモセッションを終了');
+    toast('ローカルのデモ表示を終了しました。「Debug → デモを復元」で戻せます');
+  });
+  $('action-yourself').addEventListener('click', () => {
+    selfEnabled = !selfEnabled;
+    updateStates(); renderSlots();
+    toast('YourSelfの表示: ' + (selfEnabled ? 'On' : 'Off'));
+    logEvent('YourSelf ' + (selfEnabled ? 'On' : 'Off') + ' (デモ設定)');
+  });
+  $('home-now-close').addEventListener('click', () => {
+    audio.pause();
+    $('home-now-bar').hidden = true;
+    logEvent('再生を停止');
+  });
+
+  // ---------- 機能パネル ----------
+  document.querySelectorAll('[data-feature]').forEach(tile => tile.addEventListener('click', async () => {
+    const feature = tile.dataset.feature;
+    if (feature === 'test') {
+      $('test-label').textContent = 'Passed';
+      $('test-dot').classList.add('on');
+      logEvent('ローカルテスト完了: ' + roster.length + '名 / 歌詞' + lyrics.length + '行 / 音楽' + (audio.src ? 'あり' : 'なし'));
+      toast('ローカルGUIテスト完了（Yay!への接続テストではありません）');
+      return;
+    }
+    if (feature === 'unmute') {
+      const ok = await clipboard('マイクのミュート解除をお願いできますか？');
+      toast(ok ? '解除依頼の文面をコピーしました。送信は手動です' : 'コピーできませんでした');
+      logEvent('UnMute Request: メッセージ作成');
+      return;
+    }
+    const messages = {
+      tiktok: 'TikTok連携は表示のみです。外部アカウント操作は行いません',
+      spammer: '大量投稿は実装していません',
+      error: 'エラー誘発機能は実装していません',
+      kick: '他の参加者の強制退出は行いません'
+    };
+    toast(messages[feature]);
+    logEvent('機能パネル: ' + feature + ' (無効)');
+  $('do-logout').addEventListener('click', doLogout);
+  $('login-password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  $('search-button').addEventListener('click', runSearch);
+  $('search-input').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+
+  try {
+    $('account-name').value = localStorage.getItem('yay-gui-name') || '';
+  } catch {}
+
+  ['play', 'pause', 'ended', 'loadedmetadata'].forEach(event => audio.addEventListener(event, updateStates));
+  window.addEventListener('pagehide', stopMic);
+  window.addEventListener('beforeunload', () => { if (objectURL) URL.revokeObjectURL(objectURL); });
+
+  renderRoster(); renderSlots(); updateStates(); updateNowTitle(); renderAccount();
+  refreshStatus();
+  loadAccounts();
+  $('call-time').textContent = callTimeText();
+  startCallTimer();
+  logEvent(server.available ? 'アプリ内で起動（サーバー接続可）' : 'ローカルGUIを起動（ブラウザ表示）');
+})();
+</script>
+</body>
+</html>

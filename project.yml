@@ -1,0 +1,31 @@
+name: YayMusicLyrics
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "15.0"
+packages:
+  AgoraRtcEngine_iOS:
+    url: https://github.com/AgoraIO/AgoraRtcEngine_iOS
+    from: 4.3.0
+targets:
+  YayMusicLyrics:
+    type: application
+    platform: iOS
+    sources:
+      - path: YayMusicLyrics
+    dependencies:
+      - package: AgoraRtcEngine_iOS
+        product: RtcBasic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.yaymusiclyrics
+        PRODUCT_NAME: YayMusicLyrics
+        INFOPLIST_KEY_CFBundleDisplayName: "Yay Music Lyrics"
+        INFOPLIST_KEY_UIBackgroundModes: "audio"
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "写真ライブラリから音楽ファイルを選択するために使用します。"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "通話でマイク音声を送受信するために使用します。"
+        INFOPLIST_KEY_NSCameraUsageDescription: "通話でカメラ映像を送受信するために使用します。"
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO

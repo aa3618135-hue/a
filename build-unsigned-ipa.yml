@@ -1,0 +1,47 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Sanity check Swift sources
+        run: |
+          # 旧コンパイラでも通る書き方か（if let x の短縮記法が残っていないか）を確認
+          if grep -rnE '(if|guard|while) let [A-Za-z_][A-Za-z_0-9]* *(else|,|\{)' --include='*.swift' YayMusicLyrics; then
+            echo 'Short-hand optional binding found; rewrite it as `if let x = x`.'
+            exit 1
+          fi
+      - name: Build unsigned app
+        run: |
+          xcodebuild \
+            -project YayMusicLyrics.xcodeproj \
+            -scheme YayMusicLyrics \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/YayMusicLyrics.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/YayMusicLyrics.app
+          cd build
+          zip -qry YayMusicLyrics-unsigned.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yay-Music-Lyrics-unsigned-IPA
+          path: build/YayMusicLyrics-unsigned.ipa
+          if-no-files-found: error
